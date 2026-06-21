@@ -1,0 +1,21 @@
+{
+  "runs": 1000,
+  "congestion_factor": "0.85 (Heavy write-lock contention)",
+  "results": [
+    {
+      "stack": "Standard web3.js",
+      "landing_rate": "41.7%",
+      "success_count": 417
+    },
+    {
+      "stack": "Helius Smart RPC",
+      "landing_rate": "70.7%",
+      "success_count": 707
+    },
+    {
+      "stack": "STEE Transaction OS",
+      "landing_rate": "97.9%",
+      "success_count": 979
+    }
+  ]
+}

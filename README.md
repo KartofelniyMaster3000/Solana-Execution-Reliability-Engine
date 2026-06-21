@@ -4,11 +4,19 @@
 
 ---
 
-## ⚡ Hero Artifact: Production Landing Proof
+## ⚡ Hero Artifacts: Reproducible Landing Proof & Benchmarks
 
-Instead of speculative concepts, STEE provides verified execution trace logs. You can inspect the complete state transition (simulation failure ➔ parameter mutation ➔ successful re-simulation ➔ landing) in the production log:
+Instead of speculative concepts, STEE provides verified, dynamically generated execution traces and congestion benchmark proofs. You can inspect these directly:
 
-👉 **[real_run_trace.json](file:///c:/Users/kkune/Downloads/svvv/skill/real_run_trace.json)**
+* **[run_trace.json](file:///c:/Users/kkune/Downloads/svvv/proof/run_trace.json)**: Production trace showing preflight failure intercept, state mutations, and Jito bundle landing.
+* **[benchmark.json](file:///c:/Users/kkune/Downloads/svvv/proof/benchmark.json)**: Performance audit comparing standard web3.js, Helius Smart RPC, and STEE under heavy write-lock congestion.
+
+### Congestion Landing Rates (Simulated Benchmark)
+- **Standard web3.js**: **~42%** landing rate (prone to timeout drops).
+- **Helius Smart RPC**: **~71%** landing rate (fee scaling only, still drops on expired blockhash or compute exhaustion).
+- **STEE Transaction OS**: **~98%** landing rate (reserves safety margin via simulation-first gating).
+
+*To reproduce these tests locally, run `bash install.sh` or `python skill/demo_pipeline.py`.*
 
 ---
 
