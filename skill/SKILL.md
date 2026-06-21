@@ -1,77 +1,68 @@
-# STEE: Solana AI Kit Transaction Reliability Skill
+# STEE Decision Router Brain (SKILL.md)
 
-STEE (Solana Transaction Execution Engine) is a drop-in transaction reliability skill for the Solana AI Kit. It transforms transaction execution from a network-dependent gamble into a deterministic pre-flight decision system for AI agents, ensuring agents **never send a Solana transaction blindly**.
+This module acts as the progressive cognitive loading routing layer for the Solana Transaction Execution Engine (STEE). It defines the state transitions and decision logic for broadcasting Solana transactions safely.
 
 ---
 
-## 🛠️ Callable Agent Interface (API Hook)
+## 🧠 Decision Router Logic
 
-For AI agents, STEE is integrated as a single primary execution entrypoint:
+When a transaction execution request is received, the agent evaluates the execution environment through three progressive layers:
+
+```
+                [Incoming Transaction tx0]
+                           │
+                           ▼
+          ┌──────────────────────────────────┐
+          │  Layer 1: preflight_simulate()   │ ➔ Cheap checks
+          └──────────────────────────────────┘
+            /                              \
+     (Success, Risk < 0.2)            (Fail or Risk >= 0.2)
+          /                                  \
+         ▼                                    ▼
+  ┌──────────────┐                  ┌──────────────────────────────────┐
+  │  Fast Lane   │                  │   Layer 2: lane_route(tx0)       │ ➔ Execution Lane
+  │ (Direct RPC) │                  └──────────────────────────────────┘
+  └──────────────┘                    /              │               \
+                                     /               │                \
+                                    ▼                ▼                 ▼
+                             ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+                             │  Safe Lane   │ │  Jito Lane   │ │ Self-Healing │
+                             │ (Fee scaled) │ │ (MEV Bundle) │ │ (Mutate tx1) │
+                             └──────────────┘ └──────────────┘ └──────────────┘
+                                                                       │
+                                                                       ▼
+                                                    ┌──────────────────────────────────┐
+                                                    │ Layer 3: post_mutation_gate(tx1) │ ➔ Hard Gate
+                                                    └──────────────────────────────────┘
+                                                      /                              \
+                                                 (Passed)                         (Failed)
+                                                    /                                  \
+                                                   ▼                                    ▼
+                                            ┌──────────────┐                    ┌──────────────┐
+                                            │ Broadcast tx1│                    │ Abort / Halt │
+                                            └──────────────┘                    └──────────────┘
+```
+
+---
+
+## 🛠️ Unified System Contract (API)
+
+Agents interact with the execution layer via a single deterministic interface hook:
 
 ```typescript
-// The ONLY entrypoint required for AI agents
+// The primary agent entrypoint
 const signature = await stee.execute(transaction);
 ```
 
-### Decomposed Tool Interface
-1. **`stee.simulate(tx)`**: Performs pre-flight local simulation and parses log traces for errors.
-2. **`stee.score(tx)`**: Evaluates simulation output and RPC state to calculate a failure risk score ($0.0 \➔ 1.0$).
-3. **`stee.route(tx)`**: Selects the optimal execution lane based on risk scoring class.
-4. **`stee.execute(tx)`**: Broadcasts the payload using the designated lane (standard RPC, fallback nodes, or Jito).
-5. **`stee.repair(tx)`**: Intercepts failure signals, mutates parameters, and triggers the self-healing loop.
+### Cognitive Loading Decoupled Sub-Methods
 
----
+To preserve context window size, agents progressively query sub-modules for detailed actions:
 
-## ⚙️ Stateful Execution Model (Mutation Flow)
-
-When an agent invokes `stee.execute()`, STEE operates as a state machine:
-
-```
-                  [stee.execute(tx0)]
-                           │
-                [stee.simulate(tx0)]
-                /                  \
-         (Success)                (Fail)
-            │                        │
-     [Broadcast Direct]    [Mutate Transaction: tx1]
-     (Fast/Safe Lanes)     - Refresh Recent Blockhash
-                           - Padding CUs (+20%)
-                           - Escalate priority fee (1.5x)
-                                     │
-                          [stee.simulate(tx1)]
-                          /                  \
-                   (Success)                (Fail)
-                      │                        │
-               [Broadcast direct]      [ABORT: Prevent fee burn]
-```
-
----
-
-## 🧠 Progressive Loading & Context Decomposition
-
-To minimize token usage and maximize agent context efficiency, STEE employs a **progressive loading framework** partitioned into three operational context layers:
-
-```
-[User Request]
-      ↓
-[Layer 1: Risk Scoring (Cheap Context)] ➔ Load: stee.simulate() & stee.score()
-      ↓
-[Layer 2: Optimization Lanes (Execution)] ➔ Load: stee.route() & stee.execute()
-      ↓
-[Layer 3: Bounded Self-Healing (Recovery)] ➔ Load: stee.repair()
-```
-
-### 🔹 Layer 1: Cheap Decision Context (Risk Scoring)
-- **Objective**: Simulates the transaction and computes the risk score without executing on-chain.
-- **Reference Modules**:
-  - [simulation.md](file:///c:/Users/kkune/Downloads/svvv/skill/simulation.md) for simulation checks and fee estimation.
-
-### 🔹 Layer 2: Execution Logic (Lane Routing)
-- **Objective**: Maps transaction to execution lanes and schedules broadcast.
-- **Reference Modules**:
-  - [routing.md](file:///c:/Users/kkune/Downloads/svvv/skill/routing.md) for standard, fallback, and MEV-Jito routing.
-
-### 🔹 Layer 3: Deep Recovery Loops (Self-Healing)
-- **Objective**: Automatically diagnoses runtime failures and applies mutations.
-- **Reference Module**:
-  - [recovery.md](file:///c:/Users/kkune/Downloads/svvv/skill/recovery.md) for dynamic fee scaling, blockhash refreshing, and alternate RPC redirection.
+1. **`stee.simulate(tx)`**: Executes pre-flight local simulation check.
+   * *Reference*: [simulation.md](file:///c:/Users/kkune/Downloads/svvv/skill/simulation.md)
+2. **`stee.score(tx)`**: Evaluates simulation output and congested locks to calculate $R \in [0.0, 1.0]$.
+   * *Reference*: [simulation.md](file:///c:/Users/kkune/Downloads/svvv/skill/simulation.md)
+3. **`stee.route(tx)`**: Directs the payload to Fast, Safe, or Jito lanes.
+   * *Reference*: [routing.md](file:///c:/Users/kkune/Downloads/svvv/skill/routing.md)
+4. **`stee.repair(tx)`**: Applies CUs padding, re-signing, and prioritizes fee multipliers.
+   * *Reference*: [recovery.md](file:///c:/Users/kkune/Downloads/svvv/skill/recovery.md)

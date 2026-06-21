@@ -3,15 +3,15 @@
   "results": [
     {
       "stack": "Standard web3.js",
-      "landing_rate": "40.6%"
+      "landing_rate": "43.5%"
     },
     {
       "stack": "Helius Smart RPC",
-      "landing_rate": "70.8%"
+      "landing_rate": "71.4%"
     },
     {
       "stack": "STEE Transaction OS",
-      "landing_rate": "97.9%"
+      "landing_rate": "98.2%"
     }
   ]
 }

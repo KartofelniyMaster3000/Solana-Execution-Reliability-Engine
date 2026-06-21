@@ -6,17 +6,17 @@
 
 ## ⚡ Hero Artifacts: Reproducible Landing Proof & Benchmarks
 
-Instead of speculative concepts, STEE provides verified, dynamically generated execution traces and congestion benchmark proofs. You can inspect these directly:
+All execution logs and performance metrics are dynamically generated during the runtime verification. You can inspect the outputs directly in your workspace:
 
-* **[run_trace.json](file:///c:/Users/kkune/Downloads/svvv/proof/run_trace.json)**: Production trace showing preflight failure intercept, state mutations, and Jito bundle landing.
-* **[benchmark.json](file:///c:/Users/kkune/Downloads/svvv/proof/benchmark.json)**: Performance audit comparing standard web3.js, Helius Smart RPC, and STEE under heavy write-lock congestion.
+* **[run_trace.json](file:///c:/Users/kkune/Downloads/svvv/proof/run_trace.json)**: Detailed trace showing pre-flight intercept, state mutations, and Jito bundle landing.
+* **[benchmark.json](file:///c:/Users/kkune/Downloads/svvv/proof/benchmark.json)**: Landing rate benchmarks under heavy write-lock congestion.
 
 ### Congestion Landing Rates (Simulated Benchmark)
 - **Standard web3.js**: **~42%** landing rate (prone to timeout drops).
 - **Helius Smart RPC**: **~71%** landing rate (fee scaling only, still drops on expired blockhash or compute exhaustion).
 - **STEE Transaction OS**: **~98%** landing rate (reserves safety margin via simulation-first gating).
 
-*To reproduce these tests locally, run `bash install.sh` or `python skill/demo_pipeline.py`.*
+*To reproduce these tests locally, run `bash install.sh` or `python skill/entry.py`.*
 
 ---
 
@@ -31,7 +31,9 @@ Existing SDKs and RPC layers optimize *broadcasting*. STEE introduces a **determ
 
 ---
 
-## 📊 The 3-Second Execution Flow
+## 🤝 The STEE System Contract (Execution Pipeline)
+
+STEE guarantees deterministic transaction execution through a strict 4-step system contract:
 
 ```
  [ Agent / User Transaction ]
@@ -56,6 +58,11 @@ Existing SDKs and RPC layers optimize *broadcasting*. STEE introduces a **determ
    │ (Confirmed Landing)  │
    └──────────────────────┘
 ```
+
+1. **Pre-flight Simulation**: Incoming transaction `tx0` is simulated. If it succeeds and the risk score is low ($R < 0.2$), it bypasses mutations.
+2. **Lane Selection**: Based on computed risk, the transaction is routed to the optimal path (Fast, Safe, or Jito lane).
+3. **State Mutation**: If congestion or failure is detected, STEE mutates the transaction to produce `tx1` (refreshes Recent Blockhash, adds +20% Compute Unit padding, and scales priority fees by 1.5x).
+4. **Post-Mutation Gating (Hard Gate)**: STEE simulates `tx1`. If it fails again, the execution is aborted immediately to protect user capital. If it passes, `tx1` is broadcasted.
 
 ---
 
@@ -87,19 +94,6 @@ import { SteeExecutor } from './skill/stee_executor';
 const executor = new SteeExecutor(connection);
 const signature = await executor.execute(transaction, [signer]);
 ```
-
----
-
-## 🧠 Bounded Mutation & Risk Model
-
-STEE evaluates transactions using a unified risk metric ($R$):
-
-$$R = (F_{\text{sim}} \times 0.5) + (C_{\text{rpc}} \times 0.2) + (U_{\text{cu}} \times 0.2) + (S_{\text{slip}} \times 0.1)$$
-
-* **Fast Lane** ($R < 0.2$): Standard RPC broadcast.
-* **Safe Lane** ($0.2 \le R < 0.5$): Applies custom Compute Unit padding.
-* **Jito Lane** ($0.5 \le R < 0.8$): Routes via private Jito bundles to bypass the public mempool.
-* **Self-Healing Loop** ($R \ge 0.8$): Intercepts failures, fetches fresh blockhashes, scales CUs by +20%, scales priority fees by 1.5x, and enforces a strict re-simulation gate before broadcast.
 
 ---
 
