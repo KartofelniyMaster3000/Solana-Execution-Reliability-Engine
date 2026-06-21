@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # install.sh
-# Setup and validation script for Solana Auditor Lifecycle Skill.
+# Setup and validation script for Solana STEE Skill.
 
 set -e
 
 echo "=============================================="
-echo "Solana Auditor Lifecycle Skill"
+echo "Solana Transaction Execution Engine (STEE)"
 echo "Skill Initialization & Setup"
 echo "=============================================="
 
@@ -28,13 +28,12 @@ source .venv/bin/activate || .venv/Scripts/activate
 
 # Verify script syntax
 echo "[+] Validating Python helper scripts syntax..."
-python3 -m py_compile commands/run_linter.py
-python3 -m py_compile commands/generate_report.py
-python3 -m py_compile skill/audit_pipeline.py
+python3 -m py_compile commands/execute.py
+python3 -m py_compile skill/demo_pipeline.py
 
 # Run the test pipeline
-echo "[+] Running test audit pipeline..."
-python3 skill/audit_pipeline.py
+echo "[+] Running STEE test execution pipeline..."
+python3 skill/demo_pipeline.py
 
-echo "[+] Validation completed successfully! Solana Auditor Skill is ready."
+echo "[+] Validation completed successfully! STEE Skill is ready."
 echo "=============================================="

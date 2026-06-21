@@ -1,61 +1,53 @@
-# Solana AI Kit Skill: Auditor Lifecycle Skill (`solana-auditor-skill`)
+# Solana AI Kit Skill: Transaction Reliability Layer (STEE)
 
-> **Turn any coding agent into an expert Solana smart contract security auditor.**
->
-> The Solana Auditor Skill provides a complete progressive-loading skill directory for AI agents to audit Solana/Anchor contracts. It covers static analysis, formal verification guidelines, fuzz testing orchestration, and professional security report generation.
+> **STEE turns Solana transaction execution from a network-dependent operation into a deterministic pre-flight decision system for AI agents.**
+> 
+> **STEE ensures AI agents never send a Solana transaction blindly.**
 
 ---
 
 ## 🏁 10-Second Pitch (Why This Wins)
 
-### Without this Skill (Unstructured Auditing)
-- Coding agents analyze contracts using naive code queries without structured methodologies.
-- Critical vulnerabilities (such as missing signer checks, unvalidated account owners, and integer overflows) are easily missed.
-- No structured integration exists between static checking, mathematical program invariants, and fuzz testing.
+### Without STEE (Reactive Failure)
+- AI agents send transactions blindly with static/guessed priority fees.
+- RPC congestion causes dropped signatures; slot expiration triggers silent transaction expiry.
+- The agent loop breaks, requiring manual intervention or resulting in infinite retry loops.
 
-### With this Skill (Autonomous Auditor Lifecycle)
-- Standardized progressive loading directory guides agents step-by-step through the audit lifecycle.
-- Static analysis engine scans codebase structures for common Solana-specific vulnerabilities.
-- Formal verification specifications establish mathematical boundaries for token custody and state.
-- Stateful fuzz testing integration provides test fixtures to find edge cases.
-- Automatic reporting compiles findings into high-quality, professional markdown security logs.
+### With STEE (Autonomous Control)
+- STEE intercepts transaction payloads at the decision layer before broadcast.
+- Simulates execution, evaluates failures, and selects the optimal path (Fast / Safe / Jito / Self-Healing).
+- Automatically repairs and re-submits dropped payloads via bounded recovery loops.
 
 ---
 
 ## 🛠️ Callable Skill Interface (API)
 
-The Auditor Skill exposes four tool functions for integration:
+STEE exposes five simple tool functions for drop-in kit integration:
 
-1. **`auditor.static_check(source_path)`**: Runs the linter over target Rust/Anchor files to locate security flaws.
-2. **`auditor.formal_spec(source_path)`**: Formulates mathematical invariants for contract vaults and states.
-3. **`auditor.fuzz_setup(source_path)`**: Configures fuzz test specifications and setups.
-4. **`auditor.generate_report(findings)`**: Assembles security findings into a standardized markdown report.
+1. **`stee.simulate(tx)`**: Performs pre-flight local simulation and parses log traces for errors.
+2. **`stee.score(tx)`**: Evaluates simulation outputs and RPC congestion states to calculate a failure risk score ($0.0 \➔ 1.0$).
+3. **`stee.route(tx)`**: Selects the optimal execution lane based on risk scoring class.
+4. **`stee.execute(tx)`**: Broadcasts the payload using the designated lane (standard RPC, fallback nodes, or Jito).
+5. **`stee.repair(tx)`**: Intercepts failure signals, mutates parameters, and triggers the self-healing loop.
 
 ---
 
-## 🧱 Deployment Stack Position
+## 🧠 Risk Scoring Model
 
-The Auditor Skill acts as a developer tool integrated into the Solana AI Kit:
+The **Risk Score ($R$)** is calculated using:
 
-```
-          AI Coding Agent (Claude Code / Codex)
-                           ↓
-          Auditor Skill Engine (skill/SKILL.md)
-       ┌───────────────────┼──────────────────┐
-       ↓                   ↓                  ↓
-Static Linter     Formal Specifications   Fuzz Setup
-(run_linter.py)  (formal-verification)  (fuzz-testing)
-       └───────────────────┬──────────────────┘
-                           ↓
-                Security Report Generator
-                  (generate_report.py)
-```
+$$R = (F_{\text{sim}} \times 0.5) + (C_{\text{rpc}} \times 0.2) + (U_{\text{cu}} \times 0.2) + (S_{\text{slip}} \times 0.1)$$
+
+- **Simulation Failure ($F_{\text{sim}}$)**: Pre-flight simulation check (1 if failed, 0 if succeeded).
+- **RPC Congestion ($C_{\text{rpc}}$)**: Saturation level of write-locked accounts ($0.0 \➔ 1.0$).
+- **CU Utilization ($U_{\text{cu}}$)**: Compute unit pressure ratio ($0.0 \➔ 1.0$).
+- **Slippage Volatility ($S_{\text{slip}}$)**: DeFi slippage threshold risk ($0.0 \➔ 1.0$).
 
 ---
 
 ## 🧪 Quick Start & Interactive Demo
 
-To initialize the skill and verify the entire end-to-end audit lifecycle run:
+To initialize the skill and verify the entire end-to-end self-healing execution:
 
 ```bash
 # Install and run validation checks
@@ -64,14 +56,14 @@ bash install.sh
 
 Or run the pipeline driver directly:
 ```bash
-python skill/audit_pipeline.py
+python skill/demo_pipeline.py
 ```
 
 This runs a local simulation which:
-1. Generates a temporary target Solana contract with deliberate vulnerabilities (missing signer check, raw arithmetic operator, unchecked account owners).
-2. Performs a static lint scan to extract the vulnerability locations.
-3. Outputs structured findings.
-4. Writes out a professional report named `AUDIT_REPORT.md`.
+1. Simulates a swap under high congestion.
+2. Calculates the risk score and routes it to the Jito/Self-Healing lanes.
+3. Automatically repairs the compute budget limit (+20%) and fee multipliers (1.5x) inside the recovery loop.
+4. Enforces the **Re-Simulation Hard Gate** before finalizing execution.
 
 ---
 

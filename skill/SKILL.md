@@ -1,48 +1,46 @@
-# Audit Lifecycle Router (SKILL.md)
+# STEE: Solana AI Kit Transaction Reliability Skill
 
-This skill directs the AI agent through the complete lifecycle of auditing a Solana/Anchor smart contract. It coordinates static linting, formal verification checks, fuzz testing, and professional security report compilation.
+STEE (Solana Transaction Execution Engine) is a drop-in transaction reliability skill for the Solana AI Kit. It transforms transaction execution from a network-dependent gamble into a deterministic pre-flight decision problem for AI agents, ensuring agents **never send a Solana transaction blindly**.
 
 ---
 
 ## 🛠️ Callable Skill Interface (API)
 
-AI Agents call the following tools programmatically to audit Solana programs:
+AI Agents call the following tools programmatically before broadcasting any transaction:
 
-1. **`auditor.static_check(source_path)`**: Runs the regex linter commands over Anchor code to locate missing signer, unchecked math, or unvalidated owner vulnerabilities.
-2. **`auditor.formal_spec(source_path)`**: Defines mathematically valid invariants for token pools, vaults, or account states.
-3. **`auditor.fuzz_setup(source_path)`**: Configures fuzz testing specifications matching the instructions under test.
-4. **`auditor.generate_report(findings)`**: Compiles findings JSON into a standardized markdown audit report with severity scoring.
+1. **`stee.simulate(tx)`**: Performs pre-flight local simulation and parses log traces for errors.
+2. **`stee.score(tx)`**: Evaluates simulation output and RPC state to calculate a failure risk score ($0.0 \➔ 1.0$).
+3. **`stee.route(tx)`**: Selects the optimal execution lane based on risk scoring class.
+4. **`stee.execute(tx)`**: Broadcasts the payload using the designated lane (standard RPC, fallback nodes, or Jito).
+5. **`stee.repair(tx)`**: Intercepts failure signals, mutates parameters, and triggers the self-healing loop.
 
 ---
 
 ## 🧠 Progressive Loading & Context Decomposition
 
-To optimize context and minimize token usage, the Audit Skill employs a **progressive loading framework** partitioned into four operational context layers:
+To minimize token usage and maximize agent context efficiency, STEE employs a **progressive loading framework** partitioned into three operational context layers:
 
 ```
-[User Audit Request]
+[User Request]
       ↓
-[Layer 1: Static Linting] ➔ Load: skill/static-analysis.md & commands/run_linter.py
+[Layer 1: Risk Scoring (Cheap Context)] ➔ Load: stee.simulate() & stee.score()
       ↓
-[Layer 2: Invariant Spec] ➔ Load: skill/formal-verification.md
+[Layer 2: Optimization Lanes (Execution)] ➔ Load: stee.route() & stee.execute()
       ↓
-[Layer 3: Fuzz Setup]     ➔ Load: skill/fuzz-testing.md
-      ↓
-[Layer 4: Report Compile] ➔ Load: skill/report-generator.md & commands/generate_report.py
+[Layer 3: Bounded Self-Healing (Recovery)] ➔ Load: stee.repair()
 ```
 
-### 🔹 Layer 1: Static Linting
-- **Objective**: Scans source files using high-precision patterns to catch structural bugs immediately.
-- **Reference Module**: [static-analysis.md](file:///c:/Users/kkune/Downloads/svvv/skill/static-analysis.md)
+### 🔹 Layer 1: Cheap Decision Context (Risk Scoring)
+- **Objective**: Simulates the transaction and computes the risk score without executing on-chain.
+- **Reference Modules**:
+  - [simulation.md](file:///c:/Users/kkune/Downloads/svvv/skill/simulation.md) for simulation checks and fee estimation.
 
-### 🔹 Layer 2: Invariant Specification
-- **Objective**: Establishes high-level mathematical truths that must hold across all instructions.
-- **Reference Module**: [formal-verification.md](file:///c:/Users/kkune/Downloads/svvv/skill/formal-verification.md)
+### 🔹 Layer 2: Execution Logic (Lane Routing)
+- **Objective**: Maps transaction to execution lanes and schedules broadcast.
+- **Reference Modules**:
+  - [routing.md](file:///c:/Users/kkune/Downloads/svvv/skill/routing.md) for standard, fallback, and MEV-Jito routing.
 
-### 🔹 Layer 3: Fuzz Testing Orchestration
-- **Objective**: Generates test fixtures and defines arbitrary inputs to break invariants.
-- **Reference Module**: [fuzz-testing.md](file:///c:/Users/kkune/Downloads/svvv/skill/fuzz-testing.md)
-
-### 🔹 Layer 4: Security Report Generation
-- **Objective**: Summarizes verified issues, severity metrics, and recommendations.
-- **Reference Module**: [report-generator.md](file:///c:/Users/kkune/Downloads/svvv/skill/report-generator.md)
+### 🔹 Layer 3: Deep Recovery Loops (Self-Healing)
+- **Objective**: Automatically diagnoses runtime failures and applies mutations.
+- **Reference Module**:
+  - [recovery.md](file:///c:/Users/kkune/Downloads/svvv/skill/recovery.md) for dynamic fee scaling, blockhash refreshing, and alternate RPC redirection.
