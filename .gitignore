@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+*.rs.bk
+findings.json
+AUDIT_REPORT.md
+mock_program.rs
+.DS_Store
+.idea/
+.vscode/
