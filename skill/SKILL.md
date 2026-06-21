@@ -1,18 +1,49 @@
 # STEE: Solana AI Kit Transaction Reliability Skill
 
-STEE (Solana Transaction Execution Engine) is a drop-in transaction reliability skill for the Solana AI Kit. It transforms transaction execution from a network-dependent gamble into a deterministic pre-flight decision problem for AI agents, ensuring agents **never send a Solana transaction blindly**.
+STEE (Solana Transaction Execution Engine) is a drop-in transaction reliability skill for the Solana AI Kit. It transforms transaction execution from a network-dependent gamble into a deterministic pre-flight decision system for AI agents, ensuring agents **never send a Solana transaction blindly**.
 
 ---
 
-## 🛠️ Callable Skill Interface (API)
+## 🛠️ Callable Agent Interface (API Hook)
 
-AI Agents call the following tools programmatically before broadcasting any transaction:
+For AI agents, STEE is integrated as a single primary execution entrypoint:
 
+```typescript
+// The ONLY entrypoint required for AI agents
+const signature = await stee.execute(transaction);
+```
+
+### Decomposed Tool Interface
 1. **`stee.simulate(tx)`**: Performs pre-flight local simulation and parses log traces for errors.
 2. **`stee.score(tx)`**: Evaluates simulation output and RPC state to calculate a failure risk score ($0.0 \➔ 1.0$).
 3. **`stee.route(tx)`**: Selects the optimal execution lane based on risk scoring class.
 4. **`stee.execute(tx)`**: Broadcasts the payload using the designated lane (standard RPC, fallback nodes, or Jito).
 5. **`stee.repair(tx)`**: Intercepts failure signals, mutates parameters, and triggers the self-healing loop.
+
+---
+
+## ⚙️ Stateful Execution Model (Mutation Flow)
+
+When an agent invokes `stee.execute()`, STEE operates as a state machine:
+
+```
+                  [stee.execute(tx0)]
+                           │
+                [stee.simulate(tx0)]
+                /                  \
+         (Success)                (Fail)
+            │                        │
+     [Broadcast Direct]    [Mutate Transaction: tx1]
+     (Fast/Safe Lanes)     - Refresh Recent Blockhash
+                           - Padding CUs (+20%)
+                           - Escalate priority fee (1.5x)
+                                     │
+                          [stee.simulate(tx1)]
+                          /                  \
+                   (Success)                (Fail)
+                      │                        │
+               [Broadcast direct]      [ABORT: Prevent fee burn]
+```
 
 ---
 
