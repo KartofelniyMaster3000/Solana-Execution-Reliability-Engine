@@ -114,7 +114,7 @@ bash install.sh
 
 Or run the test suite directly:
 ```bash
-python skill/demo_pipeline.py
+python skill/entry.py
 ```
 
 ---

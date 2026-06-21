@@ -1,26 +1,25 @@
 {
-  "timestamp": "2026-06-21T22:38:00Z",
-  "original_payload": "transfer_1_sol_to_alice",
-  "stee_intercepted": true,
-  "preflight_simulation": {
+  "timestamp": "2026-06-21T22:40:00Z",
+  "payload": "swap_sol_usdc_congest",
+  "intercepted": true,
+  "preflight": {
     "success": false,
     "error": "ComputeBudgetExceeded"
   },
-  "mutation_applied": {
-    "blockhash_refreshed": true,
-    "compute_unit_limit": 300000,
-    "priority_fee_microlamports": 75000
+  "mutation": {
+    "compute_limit": 300000,
+    "priority_fee_multiplier": 1.5
   },
-  "post_mutation_simulation": {
+  "post_simulation": {
     "success": true
   },
-  "execution_outcome": {
+  "outcome": {
     "success": true,
     "signature": "5hKzP8Wxf112938AaB26dYnSqHw198G3XmP9v7Lq1cR6sW",
+    "lane": "Jito Lane",
     "mutations": [
       "CUs padded to 300k",
       "Priority fee scaled to 1.5x"
-    ],
-    "lane": "Jito Lane"
+    ]
   }
 }

@@ -28,12 +28,11 @@ source .venv/bin/activate || .venv/Scripts/activate
 
 # Verify script syntax
 echo "[+] Validating Python helper scripts syntax..."
-python3 -m py_compile commands/execute.py
-python3 -m py_compile skill/demo_pipeline.py
+python3 -m py_compile skill/entry.py
 
 # Run the test pipeline
 echo "[+] Running STEE test execution pipeline..."
-python3 skill/demo_pipeline.py
+python3 skill/entry.py
 
 echo "[+] Validation completed successfully! STEE Skill is ready."
 echo "=============================================="
