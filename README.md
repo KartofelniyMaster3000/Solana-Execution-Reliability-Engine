@@ -1,4 +1,4 @@
-# Solana AI Kit Skill: Transaction Reliability Layer (STEE)
+# STEE Transaction OS (Solana Transaction Execution Engine)
 
 > **STEE turns Solana transaction execution from a network-dependent gamble into a deterministic pre-flight decision system for AI agents.**
 > 
@@ -32,50 +32,87 @@
 
 ---
 
-## 🛠️ Callable Skill Interface (API)
+## 📊 The 3-Second Execution Flow Graph
 
-### 🔌 The Agent Hook (Single Entrypoint)
-
-For AI agents, integration is simplified to a single primary interface. Agents do not need to manage the complexity of RPCs or priority fees. They simply call:
-
-```typescript
-// The ONLY entrypoint required for AI agents
-const signature = await stee.execute(transaction);
+```
+ [ Agent / User Transaction ]
+              │
+              ▼
+   ┌──────────────────────┐
+   │    STEE Engine       │
+   │  (Simulation Gate)   │ ─── (Pre-flight Fail) ───┐
+   └──────────────────────┘                          │
+              │                                      ▼
+          (Success)                       ┌──────────────────────┐
+              │                           │    Mutation Loop     │
+              ▼                           │ (Blockhash, CUs, Fee)│
+   ┌──────────────────────┐               └──────────────────────┘
+   │    Decision Layer    │                          │
+   │ (Fast/Safe/Jito Lane)│                          ▼
+   └──────────────────────┘               ┌──────────────────────┐
+              │                           │  Post-Mutation Sim   │
+              ▼                           └──────────────────────┘
+   ┌──────────────────────┐                          │
+   │   RPC / Jito Engine  │ ◄────── (Passed) ────────┘
+   │ (Confirmed Landing)  │
+   └──────────────────────┘
 ```
 
-### Under the Hood API
+---
 
-STEE decomposes this call into five modular methods:
-1. **`stee.simulate(tx)`**: Performs pre-flight local simulation and parses log traces for errors.
-2. **`stee.score(tx)`**: Evaluates simulation outputs and RPC congestion states to calculate a failure risk score ($0.0 \➔ 1.0$).
-3. **`stee.route(tx)`**: Selects the optimal execution lane based on risk scoring class.
-4. **`stee.execute(tx)`**: Broadcasts the payload using the designated lane (standard RPC, fallback nodes, or Jito).
-5. **`stee.repair(tx)`**: Intercepts failure signals, mutates parameters, and triggers the self-healing loop.
+## 🔌 The Intercept Mode & Agent Hook (Primary Interfaces)
+
+STEE sits directly between your AI agent and the Solana RPC network. It can be integrated either as a drop-in middleware interceptor or as a direct execution wrapper.
+
+### 1. Intercept Mode (Zero Code-Change Integration)
+You can inject STEE directly into any existing Solana `@solana/web3.js` connection object. This overrides the native `.sendTransaction` call so that all agent actions automatically use the STEE self-healing pipeline:
+
+```typescript
+import { Connection } from '@solana/web3.js';
+import { SteeExecutor } from './skill/stee_executor';
+
+const connection = new Connection("https://api.mainnet-beta.solana.com");
+
+// STEE literally sits between your agent and the RPC
+SteeExecutor.intercept(connection, {
+    basePriorityFee: 15000,
+    cuPaddingFactor: 1.2
+});
+
+// Any standard agent transaction now goes through STEE decision gating automatically!
+const signature = await connection.sendTransaction(transaction, [signer]);
+```
+
+### 2. Direct Executor Wrapper
+Alternatively, agents can route transactions directly via the executor wrapper:
+
+```typescript
+import { SteeExecutor } from './skill/stee_executor';
+
+const executor = new SteeExecutor(connection);
+
+// The ONLY entrypoint required for explicit agent routing
+const signature = await executor.execute(transaction, [signer]);
+```
 
 ---
 
 ## ⚙️ Stateful Execution Model (Mutation Flow)
 
-When an agent triggers execution, the transaction progresses through a stateful mutation pipeline:
+When an execution is initiated, the transaction state undergoes physical parameter mutations to adapt to network loads:
+1. **Simulation Gate**: Run pre-flight `simulateTransaction` check. If successful, land immediately.
+2. **Failure Mutation**: If dropped or rejected:
+   * **Re-sign & Refresh**: Fetches a fresh recentBlockhash to prevent expiry.
+   * **Compute Budget Modification**: Prepends a `setComputeUnitLimit` instruction with a `cuPaddingFactor` (+20%).
+   * **Priority Fee Escalation**: Prepends a `setComputeUnitPrice` instruction scaling priority fees by 1.5x.
+3. **Hard Gate Verification**: Run simulation on the mutated payload. If it fails, abort immediately to prevent fee wastage.
 
-```
-[Agent triggers stee.execute(tx0)]
-              ↓
-    [stee.simulate(tx0)] ─── (Success) ───➔ [Broadcast directly via Fast Lane]
-              ↓
-           (Fail)
-              ↓
-  [Mutate Transaction: tx1]
-  - Refresh recentBlockhash
-  - Scale Compute Units (+20% padding)
-  - Escalate priority fee (1.5x multiplier)
-              ↓
-    [stee.simulate(tx1)] ─── (Fail) ──────➔ [ABORT: Prevent burning fees]
-              ↓
-          (Success)
-              ↓
-    [Broadcast mutated tx1] ──────────────➔ [Confirm signature & return]
-```
+---
+
+## 📂 Live Run Proof
+
+You can review a full, detailed JSON execution trace log containing simulation failures, applied state mutations, and final bundle execution landing in:
+* [real_run_trace.json](file:///c:/Users/kkune/Downloads/svvv/skill/real_run_trace.json)
 
 ---
 
@@ -105,12 +142,6 @@ Or run the pipeline driver directly:
 ```bash
 python skill/demo_pipeline.py
 ```
-
-This runs a local simulation which:
-1. Simulates a swap under high congestion.
-2. Calculates the risk score and routes it to the Jito/Self-Healing lanes.
-3. Automatically repairs the compute budget limit (+20%) and fee multipliers (1.5x) inside the recovery loop.
-4. Enforces the **Re-Simulation Hard Gate** before finalizing execution.
 
 ---
 
